@@ -29,7 +29,7 @@ flux-core.git $ sudo make install
 
 Add setuid bit to `flux-mock-imp` and start flux service
 ```
-$ sudo chmod 4755 /usr/local/libexec/flux/flux-mock-imp
+$ sudo chmod 4755 /usr/local/libexec/flux/cmd/flux-mock-imp
 $ init q
 $ service flux restart
 ```
@@ -38,7 +38,9 @@ Now ensure flux system instance is running, make signing keys for your account, 
 ```
 $ flux keygen  ./flux keygen --force --secdir ~/.flux 
 $ flux ping kvs
+kvs.ping pad=0 seq=0 time=0.962 ms (22EC7!D789C!0!0)
+kvs.ping pad=0 seq=1 time=0.764 ms (22EC7!D789C!0!0)
 ^C
 $ flux exec id
-grondo
+uid=6885(grondo) gid=6885(grondo) groups=6885(grondo),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),113(lpadmin),128(sambashare)
 ```
