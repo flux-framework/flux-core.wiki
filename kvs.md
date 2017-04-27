@@ -2,7 +2,7 @@ _DRAFT_
 
 ## Overview
 
-A key value store is an essential building block for Flux services.
+The Flux key value store is an essential building block for Flux services.
 This wiki page describes the current KVS design, and some changes
 needed to improve performance and support users sharing a Flux instance.
 
@@ -48,6 +48,12 @@ For example, if the root blobref is `sha1-1c002dde` and we have stored
 3) load `b` from `sha1-023e9b2d`, find `c` is at `sha1-7ff234a8`
 4) load `c` from `sha1-7ff234a8`, and return the object: `42`.
 
+The basic KVS API for looking up keys is:
+```C
+int kvs_get (flux_t *h, const char *key, char **json_str);
+
+```
+
 #### key update
 
 An important property of the hash tree structure is that any update
@@ -66,6 +72,14 @@ All updates are applied first on the master node at the root of the TBON,
 which then publishes a new root reference as a _setroot_ event.  Slaves keep
 consistent with the master by switching their root reference in response to
 this event, so that all new look-ups begin at the new root directory.
+
+The basic KVS API for updating keys is:
+```C
+int kvs_put (flux_t *h, const char *key, const char *json_str);
+int kvs_commit (flux_t *h, int flags);
+int kvs_fence (flux_t *h, const char *name, int nprocs, int flags);
+
+```
 
 #### content cache
 
@@ -87,22 +101,51 @@ present in the rank 0 memory cache, since this ensures it can be read
 by any rank.  It must be written to sqlite before it can be expired
 from the rank 0 memory cache.
 
+The content store can used independently, e.g. through the command line:
+```
+Usage: flux content dropcache [OPTIONS]
+   or: flux content flush [OPTIONS]
+   or: flux content load [OPTIONS] BLOBREF
+   or: flux content spam N [M]
+   or: flux content store [OPTIONS]
+Access content store
+  -h, --help             Display this message.
+```
+or through the Flux api
+```C
+flux_rpc_t *flux_content_load (flux_t *h, const char *blobref, int flags);
+int flux_content_load_get (flux_rpc_t *rpc, void *buf, int *len);
+
+flux_rpc_t *flux_content_store (flux_t *h, const void *buf, int len, int flags);
+int flux_content_store_get (flux_rpc_t *rpc, const char **blobref);
+```
+
 #### consistency
 
 The Flux overlay network guarantees ordered delivery, which gives us
 monotonic read consistency for free, since setroot events will be received
 on slaves in the same order they were processed.
 
-We achieve read-your-writes consistency by piggy-backing the new root blobref
-and sequence number on a commit response, and updating the slave's root
-before returning the commit response to the caller.  We avoid racing with
-the setroot event and potentially breaking monotonic read consistency
-by versioning the root blobrefs and ensuring they are never
-applied out of sequence.
+We achieve read-your-writes consistency by routing commit requests through
+the KVS slave, and by piggy-backing the new root blobref and sequence number
+on a commit response.  As the response passes through the slave, the
+the slave's root blobref is updated before the response is returned to
+the caller.  We avoid racing with the setroot event here, and potentially
+breaking monotonic read consistency, by versioning the root blobrefs and
+ensuring root updates are never applied out of sequence.
 
 We achieve causal consistency by allowing this version number to be read
 after a commit, and by providing another call to wait for this root version
 or greater on another rank before accessing the value.
+
+```C
+/* Synchronization:
+ * Process A commits data, then gets the store version V and sends it to B.
+ * Process B waits for the store version to be >= V, then reads data.
+ */
+int kvs_get_version (flux_t *h, int *version);
+int kvs_wait_version (flux_t *h, int version);
+```
 
 #### the secret other cache
 
