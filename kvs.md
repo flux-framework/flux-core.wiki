@@ -3,8 +3,7 @@ _DRAFT_
 ## Overview
 
 The Flux key value store is an essential building block for Flux services.
-This wiki page describes the current KVS design, and some changes
-needed to improve performance and support users sharing a Flux instance.
+This wiki page describes the current KVS design.
 
 ### Current design
 
@@ -271,22 +270,3 @@ in merged commits, and a "watcher" needs to see each value to function
 properly, such as to synchronize a state machine.  To solve this,
 a `KVS_NO_MERGE` flag may be added to `kvs_commit()`, which indicates
 that the merge should not be subject to this optimization.
-
-### Rework
-
-#### treeobj
-
-[RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc)
-is an attempt to address shortcomings of the legacy metadata format:
-
-* append to value without re-copying the whole thing to new content object,
-or hacks like libkz which uses sequenced keys in a directory to represent a
-stream of data.
-* represent values larger than max content blob size, since limiting blob
-size reduces head of line blocking by oversize messages
-* ability to create a namespace directly in the content store "offline" then
-link it in the KVS in one go, e.g. with `kvs_put_treeobj()`.
-* improve scalability of large directories with "hdir", e.g. to avoid the need
-for the "deep lwj" workaround.
-
-
