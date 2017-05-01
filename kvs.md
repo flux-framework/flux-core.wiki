@@ -216,9 +216,68 @@ Deep copy of root directory:
 }
 ```
 
+#### watch
+
+Any key (including the root directory) can be "watched", such that a user
+receives callbacks for each key change.
+
+The implementation of "watch" is identical to "get" except that state is
+kept in the local KVS module after a response is sent.  Each time a setroot
+event is received indicating that the KVS has a new root, any pending
+watch requests are run.  Running consists of walking from the new
+root to the watched key, retrieving the value, and comparing it to the
+old value.  This continues until the client disconnects (generating a
+kvs.disconnect request), or an unwatch request is received.
+
+Because all watched keys have to be looked up from the root on
+_every_ KVS commit, watching a key has a high overhead.
+
+```C
+typedef int (*kvs_set_f)(const char *key, const char *json_str, void *arg,
+                         int errnum);
+int kvs_watch (flux_t *h, const char *key, kvs_set_f set, void *arg);
+```
+
+#### optimization: piggyback root directory on setroot event
+
+The KVS design calls for publication of a setroot event each time
+the root blobref changes.
+
+Since most lookups will need to start with the root directory
+(the object pointed to by the root blobref), the new root directory will
+most likely not be in cache, and any watched keys will be looked up on
+every commit, the root directory object is made part of the setroot event
+so this lookup is avoided.
+
+#### optimization: commit merging
+
+Since all updates are serialized through the rank 0 commit process,
+this area of the code is an obvious target for optimization.
+One such optimzation is commit merging.
+
+_commit merging_ is implemented by queuing parsed commit requests
+during the main part of the reactor loop, and processing them only
+when the reactor has no events (request messages) pending, using
+the prepare/check/idle watcher pattern.
+
+This minimizes the work that is duplicated for each commit:  creating
+a temporary in-memory json object to work on, and updating the root
+reference and top level directories when the commit is finalized.
+This saves time, but also reduces the number of intermediate objects
+writen to the content cache.
+
+A problem arises when intermediate values for a key are overwritten
+in merged commits, and a "watcher" needs to see each value to function
+properly, such as to synchronize a state machine.  To solve this,
+a `KVS_NO_MERGE` flag may be added to `kvs_commit()`, which indicates
+that the merge should not be subject to this optimization.
+
+### Rework
+
+#### treeobj
+
 [RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc)
-is an attempt to address shortcomings of this format, but is not
-yet implemented.  The new format solves:
+is an attempt to address shortcomings of the legacy metadata format:
 
 * append to value without re-copying the whole thing to new content object,
 or hacks like libkz which uses sequenced keys in a directory to represent a
@@ -229,3 +288,5 @@ size reduces head of line blocking by oversize messages
 link it in the KVS in one go, e.g. with `kvs_put_treeobj()`.
 * improve scalability of large directories with "hdir", e.g. to avoid the need
 for the "deep lwj" workaround.
+
+
