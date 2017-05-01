@@ -198,18 +198,22 @@ X -> c.d
 ```
 Root directory:
 ```json
-{"a":{"FILEREF":"f1d2d2f924e986ac86fdf7b36c94bcdf32beec15"},
- "b":{"FILEREF","8714e0ef31edb00e33683f575274379955b3526c"},
- "c":{"DIRREF","6eadd3a778e410597c85d74c287a57ad66071a45"},
- "X":{"LINKVAL","c.d"}}
+{
+    "a": {"FILEREF": "sha1-f1d2d2f924e986ac86fdf7b36c94bcdf32beec15"},
+    "b": {"FILEREF": "sha1-8714e0ef31edb00e33683f575274379955b3526c"},
+    "c": {"DIRREF": "sha1-6eadd3a778e410597c85d74c287a57ad66071a45"},
+    "X": {"LINKVAL": "c.d"}
+}
 ```
 
 Deep copy of root directory:
 ```json
-{"a":{"FILEVAL":"foo"},
- "b":{"FILEVAL","bar"},
- "c":{"DIRVAL",{"d":{"FILEVAL":"baz"}}},
- "X":{"LINKVAL","c.d"}}
+{
+    "a": {"FILEVAL": "foo"},
+    "b": {"FILEVAL": "bar"},
+    "c": {"DIRVAL": {"d": {"FILEVAL": "baz"}}},
+    "X": {"LINKVAL": "c.d"}
+}
 ```
 
 [RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc)
