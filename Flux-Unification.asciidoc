@@ -9,12 +9,12 @@ With the various efforts to build out Flux, the following discussion is an attem
 5. Job Scheduling is implemented as a Flux module
 
 == Flux Entities
-1. Content Storage.  RFC 10
-2. Key Value Store.  RFC 11
-3. Independent Minister of Privilege.  RFC 15
-4. Resources.  RFC 4, (RFC 16)
-5. Canonical Job Specification.  RFC 14
-6. Instances and Programs.  RFC 8
+1. Content Storage.  [RFC 10](https://github.com/flux-framework/rfc/blob/master/spec_10.adoc)
+2. Key Value Store.  [RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc)
+3. Independent Minister of Privilege.  [RFC 15](https://github.com/flux-framework/rfc/blob/master/spec_15.adoc)
+4. Resources.  [RFC 4](https://github.com/flux-framework/rfc/blob/master/spec_4.adoc), (RFC 16)
+5. Canonical Job Specification.  [RFC 14](https://github.com/flux-framework/rfc/blob/master/spec_14.adoc)
+6. Instances and Programs.  [RFC 8](https://github.com/flux-framework/rfc/blob/master/spec_8.adoc)
 
 == Hierarchical Scheduling Use Cases
 
