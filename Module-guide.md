@@ -56,7 +56,7 @@ a negative return code and errno set.
 
 ### Module Template
 
-A typical `mod_main() looks similar to this one:
+A typical `mod_main()` looks similar to this one:
 
 ```C
 static struct flux_msg_handler_spec htab[] = {
@@ -114,3 +114,4 @@ modules at instance startup.  The rc3 script unloads them.
 * reactive programming constraints
 * modules as processes
 * overriding the `stats` method
+* security (handling request by guest users)
