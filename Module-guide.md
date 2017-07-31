@@ -43,16 +43,20 @@ service for methods common to all modules.  The methods are:
 * `rusage`
 
 Normally `mod_main()` registers some message handlers of its own
-and enters the reactor loop with `flux_reactor_run(3)`.  If a fatal
-error occurs, or if the module receives a `shutdown` request, it
-exits with `flux_reactor_stop_error()`.
+and enters the reactor loop with `flux_reactor_run(3)`.
 
-If the reactor returns an error, or other error occurs in `mod_main()`,
-it should return with a nonzero error code and errno valid.
+
+The module should not call `exit(3)`, or any functions that call it,
+as this terminates the broker.  Instead, if a fatal error occurs in the
+module, it should call `flux_reactor_stop_error(3)`, which causes
+`flux_reactor_run()` to return an error.
+
+If `flux_reactor_run()` returns an error, `mod_main()` should return with
+a negative return code and errno set.
 
 ### Module Template
 
-A typical module looks similar to this one:
+A typical `mod_main() looks similar to this one:
 
 ```C
 static struct flux_msg_handler_spec htab[] = {
@@ -109,3 +113,4 @@ modules at instance startup.  The rc3 script unloads them.
 * the disconnect message
 * reactive programming constraints
 * modules as processes
+* overriding the `stats` method
