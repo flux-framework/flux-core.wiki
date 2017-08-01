@@ -35,16 +35,21 @@ exits.
 
 Several request message handlers are registered on the handle to provide
 service for methods common to all modules.  The methods are:
-* `shutdown`
-* `stat.get`
-* `stats.clear`
-* `debug`
-* `ping`
-* `rusage`
+* `shutdown` - call `flux_reactor_stop(3)`
+* `stat.get` - respond with JSON object containing message counters, etc..
+* `stats.clear` - clear the stats counters
+* `debug` - set/clear module debug flags (see below)
+* `ping` - respond to ping request from `flux-ping(1)`.
+* `rusage` - respond with `getrusage(RUSAGE_THREAD)` results
+
+These message handlers may be overridden by registering another message
+handler with the same topic string, if desired.  In particular, it may be
+useful to return a module-specific JSON object in repsonse to `stats.get`
+or to trigger some module-specific teardown in response to `shutdown`.
+Just be sure to call `flux_reactor_stop(3)` when it is complete.
 
 Normally `mod_main()` registers some message handlers of its own
 and enters the reactor loop with `flux_reactor_run(3)`.
-
 
 The module should not call `exit(3)`, or any functions that call it,
 as this terminates the broker.  Instead, if a fatal error occurs in the
