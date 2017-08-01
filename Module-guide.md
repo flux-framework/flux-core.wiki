@@ -72,13 +72,9 @@ int mod_main (flux_t *h, int argc, char **argv)
 {
     int rc = -1;
     userdb_ctx_t *ctx;
-    struct user *up;
 
-    if (!(ctx = getctx (h, argc, argv))) {
-        goto done;
-    }
-    if (!(up = user_add (ctx, geteuid (), FLUX_ROLE_OWNER))) {
-        flux_log_error (h, "failed to add owner to userdb");
+    if (my_initialization (flux_t *h) < 0) {
+        flux_log_error (h, "failed to initialize module");
         goto done;
     }
     if (flux_msg_handler_addvec (h, htab, ctx) < 0) {
@@ -115,3 +111,4 @@ modules at instance startup.  The rc3 script unloads them.
 * modules as processes
 * overriding the `stats` method
 * security (handling request by guest users)
+* argument parsing
