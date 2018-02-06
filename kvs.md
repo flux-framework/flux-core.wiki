@@ -29,11 +29,13 @@ borrowing ideas from
 and [git](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects).
 KVS values and metadata are placed in a content-addressable store,
 indexed by their hash digests, or "blobrefs".  The content store is described
-in [RFC 10](https://github.com/flux-framework/rfc/blob/master/spec_10.adoc).
+in [RFC 10](https://github.com/flux-framework/rfc/blob/master/spec_10.adoc),
+and briefly below.
 
 KVS metadata consist of directories, symbolic links, and value references,
-formatted as JSON objects.  These objects are described in detail in 
-[RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc).
+formatted as JSON objects.  These objects are described in
+[RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc),
+and briefly below.
 
 
 #### key look-up
@@ -91,8 +93,8 @@ consistent with the leader by switching their root reference in response to
 this event, so that all new look-ups begin at the new root directory.
 
 Updates are transactional in that multiple changes can be batched up into
-a single _commit_, which either succeeds or fails entirely, without creating
-intermediate states.
+a single _commit_, which either succeeds or fails entirely, without making
+intermediate states visible to users.
 
 The basic KVS API for updating keys is:
 ```C
@@ -105,11 +107,11 @@ void flux_kvs_txn_destroy (flux_kvs_txn_t *txn);
 
 #### content cache
 
-As mentioned above, a distinct distributed service, used by the kvs,
+As mentioned above, a distinct distributed service, used by the KVS,
 maps blobrefs to blobs, and implements a temporal cache on
 each broker rank, backed ultimately by a sqlite database on rank 0.
 
-When the kvs is performing a key look-up, tree objects are retrieved from
+When the KVS is performing a key look-up, tree objects are retrieved from
 the content cache by blobref.  Blobs not present in the local
 broker's content cache are faulted in from the TBON parent, recursing
 up the tree until the request can be fulfilled.  Unused content cache
@@ -121,7 +123,7 @@ present in the rank 0 memory cache, since this ensures it can be read
 by any rank.  It must be written to sqlite before it can be expired
 from the rank 0 memory cache.
 
-The content store can used independently, e.g. through the command line:
+The content store can be used independently, e.g. through the command line:
 ```
 Usage: flux content load [OPTIONS] BLOBREF
    or: flux content store [OPTIONS]
@@ -142,30 +144,33 @@ The KVS supports multiple namespaces.  The _primary namespace_ is
 always available and can only be accessed by the instance owner.
 
 The instance owner can create and destroy additional namespaces,
-and assign a new _owner_ which can access the namespace in addition
-to the instance owner.  In Flux, each job is set up with its own
-namespace, for the exclusive use of the job owner or _guest_.
+and assign each an _owner_ who can access the namespace, in addition
+to the instance owner which can access all namespaces.
+In Flux, each job is set up with its own namespace,
+for the exclusive use of the job owner or _guest_.
 
 Although commits are serialized on a given namespace, commits on
 distinct namespaces can progress in parallel.
 
 #### consistency
 
-The Flux overlay network guarantees ordered delivery, which gives us
-monotonic read consistency for free, since setroot events will be received
-on slaves in the same order they were processed.
+Flux event messages are sequenced and guaranteed to be delivered in order.
+This property, and the serialization of commits on the leader node, ensure
+that monotonic read consistency is achieved.
 
-We achieve read-your-writes consistency by routing commit requests through
-the KVS slave, and by piggy-backing the new root blobref and sequence number
-on a commit response.  As the response passes through the slave, the
-the slave's root blobref is updated before the response is returned to
-the caller.  We avoid racing with the setroot event here, and potentially
-breaking monotonic read consistency, by versioning the root blobrefs and
-ensuring root updates are never applied out of sequence.
+Read-your-writes consistency is obtained by piggy-backing the new root
+blobref and sequence number normally received through a setroot event
+on a commit response.  When the response from the leader node passes through
+the local follower, the follower updates its root reference.  Thus, once a
+commit response is received, the caller will always see that version of the
+store or newer.  Races with the setroot event are avoided by versioning the
+root blobrefs and ensuring root updates are never applied out of sequence.
 
-We achieve causal consistency by allowing this version number to be read
-after a commit, and by providing another call to wait for this root version
-or greater on another rank before accessing the value.
+Causal consistency is available programmtically.  After a commit, the root
+blobref version can be read through an API call and passed to another rank,
+which can make another API call to block until the follower root blobref
+reaches that version, after which the data from the commit (or newer) can
+be retrieved.
 
 ```C
 /* Synchronization:
@@ -180,9 +185,9 @@ int kvs_wait_version (flux_t *h, int version);
 
 In the current KVS implementation, there is a cache of content blobs
 in the KVS module that sits in front of the content cache service.
-Cached blobs are accessible directly rather than through a message
-RTT to the local content cache service, except when there is a "fault",
-and then access must wait on an RPC to the content cache.  This local
+Cached blobs are accessible directly rather than through RPC to the
+local content cache service, except when there is a "fault",
+and then access must be suspened while the RPC completes.  This local
 cache is temporally expired like the content cache service.
 
 When a request to look up a name is handled and a needed tree object
@@ -206,7 +211,7 @@ not a _val_ object).
 ```json
 { "ver":1,
   "type":"valref",
-  "data":["sha1-aaa...","sha1-bbb...",...],
+  "data":["sha1-aaa...","sha1-bbb..."],
 }
 ```
 
@@ -229,7 +234,7 @@ stored in the content store.
 ```json
 { "ver":1,
   "type":"dirref",
-  "data":["sha1-aaa...","sha1-bbb...",...],
+  "data":["sha1-aaa...","sha1-bbb..."],
 }
 ```
 
@@ -242,9 +247,9 @@ A _dir_ is a dictionary mapping keys to any of the tree object types.
   "type":"dir",
   "data":{
      "a":{"ver":1,"type":"dirref","data":["sha1-aaa"]},
-     "b":{"ver":1,"type":"val","data":"NDIyCg=="}
+     "b":{"ver":1,"type":"val","data":"NDIyCg=="},
      "c":{"ver":1,"type":"valref","data":["sha1-aaa","sha1-bbb"]},
-     "d":{"ver":1,"type":"dir","data":{...},
+     "d":{"ver":1,"type":"dir","data":{},
   }
 }
 ```
