@@ -7,11 +7,11 @@ This wiki page describes the current KVS design.
 
 ### Current design
 
-As we described in
+As described in
 [SRMPDS 2014 ](http://flux-framework.github.io/papers/Flux-SRMPDS-final.pdf),
 the Flux KVS is a general purpose data store used by other Flux components.
-It stores JSON values under a hierarchical key space with a single master
-node and multiple caching slaves. The weak consistency of our slave caches
+It stores values under a hierarchical key space with a single leader
+node and multiple caching followers. The weak consistency of its follower caches
 has the following properties, using the taxonomy from
 [Vogel 2007](http://www.allthingsdistributed.com/2007/12/eventually_consistent.html):
 * _Causal consistency_: If process A communicates with process B that it
@@ -22,15 +22,19 @@ never accesses an older value.
 * _Monotonic read consistency_: If a process has seen a particular value
 for an object, any subsequent accesses will never return previous values.
 
-We achieve these properties with hash trees and content-addressable storage,
+These properties are achieved with hash trees and content-addressable storage,
 borrowing ideas from
 [ZFS](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.184.3704&rep=rep1&type=pdf),
 [camlistore](https://camlistore.org/),
 and [git](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects).
-Serialized JSON objects are placed in a content-addressable object store,
-indexed by their hash digests.  We refer to the hash digests as "blobrefs",
-borrowing the term from camlistore.  The objects consist of directories
-(metadata objects that map a list of names to blobrefs) and values (data).
+KVS values and metadata are placed in a content-addressable store,
+indexed by their hash digests, or "blobrefs".  The content store is described
+in [RFC 10](https://github.com/flux-framework/rfc/blob/master/spec_10.adoc).
+
+KVS metadata consist of directories, symbolic links, and value references,
+formatted as JSON objects.  These objects are described in detail in 
+[RFC 11](https://github.com/flux-framework/rfc/blob/master/spec_11.adoc).
+
 
 #### key look-up
 
@@ -47,11 +51,25 @@ For example, if the root blobref is `sha1-1c002dde` and we have stored
 3) load `b` from `sha1-023e9b2d`, find `c` is at `sha1-7ff234a8`
 4) load `c` from `sha1-7ff234a8`, and return the object: `42`.
 
-The basic KVS API for looking up keys is:
-```C
-int kvs_get (flux_t *h, const char *key, char **json_str);
+It's actually slightly more complicated than that since large directories
+and values can span multiple blobs.  Instead of always a single blobref,
+directory entries contain a _dirref_ or _valref_ object that contain
+arrays of blobrefs.  Following a _dirref_ to the next _dir_ object
+may require fetching multiple blobs to reconstruct the next object.
+Retrieving a value from a _valref_ may similarly require fetching multiple
+blobs to reconstruct the final value.  Finally, as an optimization,
+small values may be included directly in a directory entry in a _val_ object.
 
+The basic KVS API for looking up a value by key is:
+```C
+flux_future_t *flux_kvs_lookup (flux_t *h, int flags, const char *key);
+int flux_kvs_lookup_get (flux_future_t *f, const char **value);
 ```
+
+The _future_ interface allows the RPC to be handed immediately, or to
+be deferred to a continuation callback in a reactive program.  Other variants
+are available for different forms of lookups, conveniently handling values
+formatted as JSON objects, etc..
 
 #### key update
 
@@ -67,33 +85,36 @@ store `a` to `sha1-aacc76b4`
 store root to `sha1-033fbe92`
 5) the new root blobref is `sha1-033fbe92`.
 
-All updates are applied first on the master node at the root of the TBON,
-which then publishes a new root reference as a _setroot_ event.  Slaves keep
-consistent with the master by switching their root reference in response to
+All updates are applied first on the leader node at the root of the TBON,
+which then publishes a new root reference as a _setroot_ event.  Follwers keep
+consistent with the leader by switching their root reference in response to
 this event, so that all new look-ups begin at the new root directory.
+
+Updates are transactional in that multiple changes can be batched up into
+a single _commit_, which either succeeds or fails entirely, without creating
+intermediate states.
 
 The basic KVS API for updating keys is:
 ```C
-int kvs_put (flux_t *h, const char *key, const char *json_str);
-int kvs_commit (flux_t *h, int flags);
-int kvs_fence (flux_t *h, const char *name, int nprocs, int flags);
-
+flux_kvs_txn_t *flux_kvs_txn_create (void);
+int flux_kvs_txn_put_raw (flux_kvs_txn_t *txn, int flags,
+                          const char *key, const void *data, int len);
+flux_future_t *flux_kvs_commit (flux_t *h, int flags, flux_kvs_txn_t *txn);
+void flux_kvs_txn_destroy (flux_kvs_txn_t *txn);
 ```
 
 #### content cache
 
-A distinct distributed service, used by the kvs, maps blobrefs to
-blobs (objects), and implements a temporal cache on each broker rank,
-backed ultimately by a sqlite database on rank 0.  The content cache
-is described in
-[RFC 10](https://github.com/flux-framework/rfc/blob/master/spec_10.adoc)
+As mentioned above, a distinct distributed service, used by the kvs,
+maps blobrefs to blobs, and implements a temporal cache on
+each broker rank, backed ultimately by a sqlite database on rank 0.
 
-When the kvs is performing a key look-up, objects are retrieved from
-the content cache by blobref.  Objects not present in the local
+When the kvs is performing a key look-up, tree objects are retrieved from
+the content cache by blobref.  Blobs not present in the local
 broker's content cache are faulted in from the TBON parent, recursing
 up the tree until the request can be fulfilled.  Unused content cache
 entries are expired from memory after a period of disuse.  They persist
-in the sqlite database, which does not allow objects to be deleted.
+in the sqlite database, which does not allow blobs to be deleted.
 
 A store to the content cache is allowed to return once the entry is
 present in the rank 0 memory cache, since this ensures it can be read
@@ -102,22 +123,31 @@ from the rank 0 memory cache.
 
 The content store can used independently, e.g. through the command line:
 ```
-Usage: flux content dropcache [OPTIONS]
-   or: flux content flush [OPTIONS]
-   or: flux content load [OPTIONS] BLOBREF
-   or: flux content spam N [M]
+Usage: flux content load [OPTIONS] BLOBREF
    or: flux content store [OPTIONS]
-Access content store
-  -h, --help             Display this message.
 ```
 or through the Flux api
 ```C
-flux_rpc_t *flux_content_load (flux_t *h, const char *blobref, int flags);
-int flux_content_load_get (flux_rpc_t *rpc, void *buf, int *len);
-
-flux_rpc_t *flux_content_store (flux_t *h, const void *buf, int len, int flags);
-int flux_content_store_get (flux_rpc_t *rpc, const char **blobref);
+flux_future_t *flux_content_load (flux_t *h,
+                                  const char *blobref, int flags);
+int flux_content_load_get (flux_future_t *f, const void **buf, int *len);
+flux_future_t *flux_content_store (flux_t *h,
+                                   const void *buf, int len, int flags);
+int flux_content_store_get (flux_future_t *f, const char **blobref);
 ```
+
+#### namespaces
+
+The KVS supports multiple namespaces.  The _primary namespace_ is
+always available and can only be accessed by the instance owner.
+
+The instance owner can create and destroy additional namespaces,
+and assign a new _owner_ which can access the namespace in addition
+to the instance owner.  In Flux, each job is set up with its own
+namespace, for the exclusive use of the job owner or _guest_.
+
+Although commits are serialized on a given namespace, commits on
+distinct namespaces can progress in parallel.
 
 #### consistency
 
@@ -148,70 +178,86 @@ int kvs_wait_version (flux_t *h, int version);
 
 #### the secret other cache
 
-In the current KVS implementation, there is a cache of content objects
-in the KVS module.  This used to be the main content cache before the
-content cache was added as a separate service.  Now with the content
-cache, this cache merely sits in front of the content cache service on
-the local broker rank.  Objects in the local cache are stored as json
-objects (as opposed to "serialized as blob" form returned by the content
-cache.  They are accessible directly rather than through a message RTT
-to the local content cache service, except when there is a "fault", and
-then access must wait on an RPC to the content cache.  This local cache
-is temporally expired like the content cache.
+In the current KVS implementation, there is a cache of content blobs
+in the KVS module that sits in front of the content cache service.
+Cached blobs are accessible directly rather than through a message
+RTT to the local content cache service, except when there is a "fault",
+and then access must wait on an RPC to the content cache.  This local
+cache is temporally expired like the content cache service.
 
-When a request to look up a name is handled and a needed object (for example
-a directory in the middle of a path) is not in cache, the request message
-is queued on a cache entry that is waiting to be filled.  Once the object
-has been filled, the request message queued on it is "restarted" meaning
-handled like a new request.  Since all the objects up to that point should
-be in cache, it won't block until it reaches the next missing object.
-Multiple requests can be queued on each object, but for each cache entry
-only one content request is triggered regardless of how many consumers
-there are for it.  This design was an optimization for many requests looking
-up the same thing such as during a PMI exchange.
+When a request to look up a name is handled and a needed tree object
+(for example a directory in the middle of a path) is not in cache, the
+request message is queued on a cache entry that is waiting to be filled.
+Once the cache entry has been filled, the request message queued on it is
+"restarted" meaning handled like a new request.  Since all the tree objects
+for the lookup up to that point should be in cache, it won't block until it
+reaches the next missing tree object.  Multiple requests can be queued on
+each cache entry, but only one content request is triggered regardless of
+how many consumers there are for it.  This design was an optimization for
+many requests looking up the same thing such as during a PMI exchange.
 
-#### legacy metadata format
+#### treeobj metadata format
 
-Directories are a dictionary of names to directory entries.
+##### Valref
 
-Directory entries are typed:
-* FILEREF - reference to value
-* FILEVAL - the value itself
-* DIRREF - reference to directory
-* DIRVAL - the directory itself
-* LINKVAL - a "symbolic link"
+A _valref_ refers to opaque data in the content store (the actual data,
+not a _val_ object).
 
-The fact that directories and files can represented by value or by
-reference has two implications:
-1) As an optimization, "small" values can be directly represented,
-avoiding the overhead of indirection
-2) An entire namespace can be "rolled up" into a parent directory.
-This is used during commit processing.
-
-Example: consider KVS containing:
-```
-a="foo"
-b="bar"
-c.d="baz"
-X -> c.d
-```
-Root directory:
 ```json
-{
-    "a": {"FILEREF": "sha1-f1d2d2f924e986ac86fdf7b36c94bcdf32beec15"},
-    "b": {"FILEREF": "sha1-8714e0ef31edb00e33683f575274379955b3526c"},
-    "c": {"DIRREF": "sha1-6eadd3a778e410597c85d74c287a57ad66071a45"},
-    "X": {"LINKVAL": "c.d"}
+{ "ver":1,
+  "type":"valref",
+  "data":["sha1-aaa...","sha1-bbb...",...],
 }
 ```
 
-Deep copy of root directory:
+##### Val
+
+A _val_ represents opaque data directly, base64-encoded.
+
 ```json
-{
-    "a": {"FILEVAL": "foo"},
-    "b": {"FILEVAL": "bar"},
-    "c": {"DIRVAL": {"d": {"FILEVAL": "baz"}}},
-    "X": {"LINKVAL": "c.d"}
+{ "ver":1,
+  "type":"val",
+  "data":"NDIyCg==",
+}
+```
+
+##### Dirref
+
+A _dirref_ refers to a _dir_ or _hdir_ object that was serialized and
+stored in the content store.
+
+```json
+{ "ver":1,
+  "type":"dirref",
+  "data":["sha1-aaa...","sha1-bbb...",...],
+}
+```
+
+##### Dir
+
+A _dir_ is a dictionary mapping keys to any of the tree object types.
+
+```json
+{ "ver":1,
+  "type":"dir",
+  "data":{
+     "a":{"ver":1,"type":"dirref","data":["sha1-aaa"]},
+     "b":{"ver":1,"type":"val","data":"NDIyCg=="}
+     "c":{"ver":1,"type":"valref","data":["sha1-aaa","sha1-bbb"]},
+     "d":{"ver":1,"type":"dir","data":{...},
+  }
+}
+```
+
+##### Symlink
+
+A _symlink_ is a symbolic pointer to a another KVS key, which may
+or may not be fully qualified.
+
+```json
+{ "ver":1,
+  "type":"symlink",
+  "data":"a.aa",
 }
 ```
 
