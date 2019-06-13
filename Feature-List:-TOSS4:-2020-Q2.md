@@ -1,8 +1,15 @@
+# What We Will Provide
+
 ## System Instance
 * Limit KVS Content Growth
+  * Garbage Collect after Restart
 * Tolerate Compute Nodes Down
 * Drain Nodes
 * Detect/Monitor Nodes/Resources Up/Down
+* User Management
+  * Admin role
+  * Dynamically add/remove users (watch `/etc/passwd`?)
+* Configuration files
 
 ## Execution System
 * I/O to/from files with file per process
@@ -14,6 +21,7 @@
 * Debugger support
   * MPIR
   * Distributed Sync
+  * Co-locating processes
 * Launch OpenMPI 3.1+
 * PMI
 * job completion log
@@ -25,11 +33,16 @@
 ## Job Submission
 * Job Priorities (x-post w/ bank/accounting)
 * Job Dependencies
+* Job Feasibility
+  * Ingest plugin to ensure job request is not larger than cluster can provide
+  * Job request abides by QoS limits
 
 ## Resource Management
-* Query available/allocated/down resources
+* Query available/allocated/down resources (x-post w/ porcelain)
 * Resource configuration language
 * Resource discovery vs config file
+* Connect to WhatsUp
+  * Provide kvs key with idset of "up" nodes
 
 ## Porcelain
 * List jobs in queue order with filtering
@@ -43,6 +56,7 @@
 * Transition Tools
   * flux srun
 * signal jobs (x-post w/ execution system)
+* Resource status summary tool (x-post w/ resource management)
 
 ## Bank/Accounting
 * Specify bank on submission
@@ -79,6 +93,20 @@
 * GPU
 
 ## Security
-* IMP + Sontain
+* IMP + Contain
 * IMP PAM Support
 * IMP Prolog/Epilog support
+
+# What We Will NOT Initially Provide
+
+* Fully-baked, bulletproof resiliency
+  * Node loss within a job allocation will result in job failure
+  * Crash/loss of management node will result in running jobs (i.e., they will be killed)
+* Scheduling 
+  * Resources besides nodes/cores/gpus
+  * Standby Jobs
+  * Pre-emption
+  * Email Notification
+  * Job Requeue
+  * Modifying job properties post-submission (e.g., walltime, num nodes/cores, queue)
+  * Providing "reasons" for job not currently running
