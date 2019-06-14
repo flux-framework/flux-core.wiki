@@ -57,6 +57,7 @@
   * flux srun
 * signal jobs (x-post w/ execution system)
 * Resource status summary tool (x-post w/ resource management)
+* User guides for transitions to Flux commands
 
 ## Bank/Accounting
 * Specify bank on submission
