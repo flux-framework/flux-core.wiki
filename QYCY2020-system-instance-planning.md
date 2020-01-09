@@ -26,12 +26,12 @@ Curiously long lived larger cluster (size=137) due Apr 1
 * Additional admin docs
 * Exit criteria: system instance on all of fluke: bring up TBON levels in all order permutations, run workload with late joining nodes.  Have a sys admin walk through this with documentation
 
-Crashy compute nodes (due Mar 1)
+Crashy compute nodes (due May 1)
 * Power off compute node with job on it causes fatal job exception
 * Configurable auto drain on crash
 * Exit criteria: system instance on all of fluke: run workload while rebooting compute nodes, observe expected job exceptions and configured draining behavior
 
-Rolling software upgrade (due May 1)
+Rolling software upgrade (due June 1)
 * Support restarting leader and router ranks together, but not compute nodes
 * Compute nodes detect if instance has been cold started on reconnect
 * Running jobs not affected
