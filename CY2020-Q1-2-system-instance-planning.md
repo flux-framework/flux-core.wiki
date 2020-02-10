@@ -1,11 +1,10 @@
-Standalone system instance (size=1) due Feb 15
+Standalone system instance (size=1) due Feb 28
 * Imp exec for basic multi-user
 * Kvs persistence across restart (if config file identifies persistent storage)
-* Option for job info persistence
-* Documentation for laptop/container install
-* Exit criteria: non-Flux person walks through installing flux in container, downloading a set of HPC apps (TBD), and running them with Flux.  And is happy.
+* Job data e.g. `flux jobs -a` persists across restart
+* Exit criteria: laptop installation of flux runs a user's work (not the `flux` user), and queued jobs are still queued after flux is restarted.
 
-Curiously long lived small cluster (size=16) due Mar 15
+Curiously long lived small cluster (size=16) due Mar 28
 * One level TBON (1:N)
 * Brokers start independently in any order (but don’t fail)
 * Leader (rank=0) excluded by config from running jobs
