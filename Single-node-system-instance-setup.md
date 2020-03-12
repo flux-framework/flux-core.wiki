@@ -80,17 +80,16 @@ $ chmod 4755 /usr/local/libexec/flux/flux-imp
 
 ## Content sqlite file
 
-Systemd arranges to put the `content.sqlite` file in `/usr/local/var/lib/flux`.  Ensure this directory exists, has plenty of space, persists across reboots, and is writeable (only) by user flux.
-```
-$ sudo mkdir -p /usr/local/var/lib/flux  
-$ sudo chown flux /usr/local/var/lib/flux
-$ sudo chmod 700 /usr/local/var/lib/flux
-```
+Systemd arranges to put the `content.sqlite` file in `/usr/local/var/lib/flux`.  The directory is created automatically if it doesn't exist, by the systemd unit file.  Be aware that flux will make use of significant disk space in this location, proportional to the number of jobs run through the system.
 
-The systemd unit file may need to by symlinked to `/etc/systemd`:
+The content.sqlite file is essentially a log that contains all the data that has ever been stored in the Flux KVS.   Tools for shrinking it are planned but do not yet exist.  Currently the only safe way to clean up is to copy all the data you need out of the Flux KVS, stop Flux, and remove the file.  When Flux is started again, it will start from scratch with no history.
 
+## Systemd
+
+Ensure that the Flux systemd unit file is known to systemd:
+```
 $ sudo ln -s /usr/local/lib/systemd/system/flux.service /etc/systemd/system/flux.service
-
+```
 You may now start flux with
 ```
 $ sudo systemctl flux start
