@@ -44,9 +44,9 @@ $ sudo ldconfig
 
 ## Edit config files
 
-Create the following config files under `/usr/local/etc/flux`:
+Create the following config files:
 
-`security/conf.d/sign.toml`
+`/usr/local/etc/flux/security/conf.d/sign.toml`
 ```toml
 [sign]
 max-ttl = 1209600  # 2 weeks
@@ -54,14 +54,14 @@ default-type = "munge"
 allowed-types = [ "munge" ]
 ```
 
-`imp/conf.d/imp.toml`
+`/usr/local/etc/flux/imp/conf.d/imp.toml`
 ```toml
 [exec]
 allowed-users = [ "flux" ]
 allowed-shells = [ "/usr/local/libexec/flux/flux-shell" ]
 ```
 
-`conf.d/exec.toml`
+`/usr/loal/etc/flux/conf.d/exec.toml`
 ```toml
 [exec]
 imp = "/usr/local/libexec/flux/flux-imp"
