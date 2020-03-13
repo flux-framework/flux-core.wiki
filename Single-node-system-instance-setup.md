@@ -12,7 +12,6 @@ DISCLAIMER:  This is a guide for early testing.  Besides being _very_ rough arou
 
 At the time of this writing, the following PR's have not yet been merged to flux-core.  You'll need these:
 
-* job-exec: drop use of broker attrs, use conf file or cmdline instead #2821
 * minimum support for multiuser job execution #2822
 * job-ingest: ensure duplicate jobids are not issued across instance restart #2820
 
