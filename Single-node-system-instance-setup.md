@@ -73,8 +73,8 @@ Create an unprivileged "system" user named `flux`.  The flux broker will be run 
 ## Bring out the IMP!
 
 ```
-$ chown root:root /usr/local/libexec/flux/flux-imp
-$ chmod 4755 /usr/local/libexec/flux/flux-imp
+$ sudo chown root:root /usr/local/libexec/flux/flux-imp
+$ sudo chmod 4755 /usr/local/libexec/flux/flux-imp
 ```
 
 ## Content sqlite file
