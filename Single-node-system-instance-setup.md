@@ -17,6 +17,8 @@ At the time of this writing, the following PR's have not yet been merged to flux
 
 Also flux-security has work on the IMP kill subcommand pending that is needed for job cancellation to work.
 
+It is assumed that the MUNGE daemon is configured and operating.
+
 ## Install flux-security and flux-core
 
 Choose a prefix for installation.  These instructions assume `/usr/local`, which is the default autoconf prefix.  If you prefer, you may set the prefix on the configure line with `--prefix`.
