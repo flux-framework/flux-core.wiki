@@ -13,7 +13,6 @@ DISCLAIMER:  This is a guide for early testing.  Besides being _very_ rough arou
 At the time of this writing, the following PR's have not yet been merged to flux-core.  You'll need these:
 
 * minimum support for multiuser job execution #2822
-* job-ingest: ensure duplicate jobids are not issued across instance restart #2820
 
 Also flux-security has work on the IMP kill subcommand pending that is needed for job cancellation to work.
 
