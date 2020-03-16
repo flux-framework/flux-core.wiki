@@ -92,7 +92,7 @@ $ sudo ln -s /usr/local/lib/systemd/system/flux.service /etc/systemd/system/flux
 ```
 You may now start flux with
 ```
-$ sudo systemctl flux start
+$ sudo systemctl start flux
 ```
 View the broker logs with
 ```
