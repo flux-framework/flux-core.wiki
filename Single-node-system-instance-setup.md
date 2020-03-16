@@ -38,7 +38,7 @@ $ ./autogen.sh
 $ ./configure --with-flux-security
 $ make
 $ make check
-$ sudo make install DESTDIR=/
+$ sudo make install
 $ sudo ldconfig
 ```
 
