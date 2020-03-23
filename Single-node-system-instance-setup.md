@@ -10,12 +10,6 @@ DISCLAIMER:  This is a guide for early testing.  Besides being _very_ rough arou
 
 ## Prerequisites
 
-At the time of this writing, the following PR's have not yet been merged to flux-core.  You'll need these:
-
-* minimum support for multiuser job execution #2822
-
-Also flux-security has work on the IMP kill subcommand pending that is needed for job cancellation to work.
-
 It is assumed that the MUNGE daemon is configured and operating.
 
 ## Install flux-security and flux-core
