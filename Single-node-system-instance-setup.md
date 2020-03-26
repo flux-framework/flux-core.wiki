@@ -113,4 +113,4 @@ $ flux mini run id
 $ flux jobs -a -A
 ```
 
-To do anything as instance owner, prefix it with `sudo -u flux...`
+To do anything as instance owner, prefix it with `sudo`, since the access config grants the owner role to root.
