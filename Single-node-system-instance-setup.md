@@ -55,10 +55,17 @@ allowed-users = [ "flux" ]
 allowed-shells = [ "/usr/local/libexec/flux/flux-shell" ]
 ```
 
-`/usr/loal/etc/flux/conf.d/exec.toml`
+`/usr/local/etc/flux/system/conf.d/exec.toml`
 ```toml
 [exec]
 imp = "/usr/local/libexec/flux/flux-imp"
+```
+
+`/usr/local/etc/flux/system/conf.d/access.toml`
+```toml
+[access]
+allow-guest-user = true
+allow-root-owner = true
 ```
 
 ## Set up flux user
