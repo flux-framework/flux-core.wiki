@@ -101,10 +101,11 @@ $ sudo journalctl -u flux
 ```
 (The left and right arrow keys let you see text that is past the margin, like `less(1)`)
 
-Stop or restart Flux with
+Stop/restart/reload Flux with
 ```
 $ sudo systemctl stop flux
 $ sudo systemctl restart flux
+$ sudo systemctl reload flux
 ```
 
 ## Try it out
@@ -113,4 +114,7 @@ $ flux mini run id
 $ flux jobs -a -A
 ```
 
-To do anything as instance owner, prefix it with `sudo`, since the access config grants the owner role to root.
+To do anything as instance owner, prefix it with `sudo`, since the access config installed above grants the owner role to root.  For example, to view the circular log buffer
+```
+$ sudo flux dmesg
+```
