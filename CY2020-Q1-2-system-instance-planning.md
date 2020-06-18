@@ -4,7 +4,7 @@ Standalone system instance (size=1) **DONE**
 * Job data e.g. `flux jobs -a` persists across restart
 * Exit criteria: laptop installation of flux runs a user's work (not the `flux` user), and queued jobs are still queued after flux is restarted.
 
-Curiously long lived small cluster (size=16) due May 29
+Curiously long lived small cluster (size=16) due July 3
 * One level TBON (1:N)
 * Brokers start independently in any order (but don’t fail)
 * Leader (rank=0) excluded by config from running jobs
