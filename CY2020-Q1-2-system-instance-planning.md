@@ -14,7 +14,22 @@ Curiously long lived small cluster (size=16) due May 29
 * Flux resource tool allows administrative drain/undrain
 * Flux admin tool allows orderly instance shutdown
 * Sys admin documentation
-* Exit criteria: system instance on 16 nodes of fluke: bring up management then compute; compute then management, exercise drain/undrain while running workload.  Have a sys admin walk through this with documentation.
+* Exit criteria:
+  - configure 16 node system instance (2 level TBON)
+    - rank 0 (leader) excluded from scheduling
+    - use sched-simple scheduler
+    - point content-sqlite to persistent storage
+  - run 1000 "full system" jobs
+  - restart instance (leader, then follower/compute) and verify `flux jobs -a` shows 1000 jobs
+  - stop instance, and boot leader
+    - verify `flux resource list` shows resource status
+    - submit job that uses all compute nodes
+  - boot compute
+    - verify job runs
+  - stop instance, boot compute nodes
+  - boot leader
+    - verify flux resource list shows all compute nodes
+    - run full system job
 
 Curiously long lived larger cluster (size=137) due June 26
 * Two level TBON (1:8:16)
