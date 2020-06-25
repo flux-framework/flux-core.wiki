@@ -13,7 +13,6 @@ Curiously long lived small cluster (size=16) due July 3
 * Flux resource tool lists nodes that are UP
 * Flux resource tool allows administrative drain/undrain
 * Flux admin tool allows orderly instance shutdown
-* Sys admin documentation
 * Exit criteria:
   - configure 16 node system instance (2 level TBON)
     - rank 0 (leader) excluded from scheduling
