@@ -16,7 +16,7 @@ Curiously long lived small cluster (size=16) due July 3
 * Exit criteria:
   - configure 16 node system instance (2 level TBON)
     - rank 0 (leader) excluded from scheduling
-    - use sched-simple scheduler
+    - use sched-simple scheduler and use fluxion scheduler (with a single queue and full rv1 writer for queue reconstruction on reload)
     - point content-sqlite to persistent storage
   - run 1000 "full system" jobs
   - restart instance (leader, then follower/compute) and verify `flux jobs -a` shows 1000 jobs
