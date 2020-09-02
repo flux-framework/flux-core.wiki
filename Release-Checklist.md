@@ -7,4 +7,4 @@
 * Submit a PR to spack with the latest version and checksum
   * `spack checksum flux-core 0.11.0` will generate a checksum for you
 * Build new RPMs for TOSS
-  * See confluence for more details
+  * See [confluence](https://lc.llnl.gov/confluence/display/TOSS/The+TOSS+3+Buildfarm) for more details
