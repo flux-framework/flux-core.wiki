@@ -19,15 +19,15 @@ job requests.
 It is assumed that UIDs of Flux users are synchronized across
 the cluster.
 
-A flux user needs to be added, with a home directory for CURVE keys.
-The flux UID must be the same across the cluster.
+A user named `flux` needs to be added, with a home directory for CURVE keys.
+The `flux` UID must be the same across the cluster.
 Systemd will launch the Flux broker as this user.
 
 ## Generate CURVE keys
 
 The system instance shares a CURVE public/private keypair that must
 be distributed to all nodes.  At this time it must be stored in the
-flux user's home directory:
+`flux` user's home directory:
 ```
 $ sudo -u flux flux keygen
 Saving /home/flux/.flux/curve/client
@@ -36,7 +36,7 @@ Saving /home/flux/.flux/curve/server
 Saving /home/flux/.flux/curve/server_private
 ```
 Do this on one node, then distribute the key to all other nodes
-(if the flux home directory is not shared via a network file system).
+(if the `flux` home directory is not shared via a network file system).
 
 ## Install flux-security and flux-core
 
