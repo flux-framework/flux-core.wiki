@@ -125,7 +125,17 @@ hosts = [
 The file format more flexible than this example would indicate.
 For more info, refer to the [man page][Bootstrap].
 
-Replicate across all nodes.
+The first node in the hosts array, `fluke1` in this example, runs the
+rank 0 broker, which hosts the majority of Flux's services.  To exclude
+this node from running jobs create the following config:
+
+`/usr/local/etc/flux/system/conf.d/resource.toml`
+```toml
+[resource]
+exclude = "0"
+```
+
+Replicate both files across all nodes.
 
 ## Content sqlite file
 
