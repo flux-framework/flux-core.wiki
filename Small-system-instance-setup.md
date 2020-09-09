@@ -7,8 +7,8 @@ This early release is stil fragile with respect to events that one would
 expect to be "normal" on any cluster.  For example, crashing nodes.
 However, it serves as a preview of how a Flux system instance works.
 
-Also available is a [simpler guide] for setting up a single node system
-instance that works with earlier releases.
+Also available is a [simpler guide][Single] for setting up a single node
+system instance that works with earlier releases.
 
 ## Prerequisites
 
@@ -123,7 +123,7 @@ hosts = [
 ```
 
 The file format more flexible than this example would indicate.
-For more info, refer to [Bootstrap].
+For more info, refer to the [man page][Bootstrap].
 
 Replicate across all nodes.
 
