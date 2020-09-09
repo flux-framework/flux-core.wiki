@@ -112,7 +112,6 @@ interface of `enp0s25`.
 `/usr/local/etc/flux/system/conf.d/bootstrap.toml`
 ```toml
 [bootstrap]
-
 default_port = 8050
 default_bind = "tcp://enp0s25:%p"
 default_connect = "tcp://%h:%p"
@@ -208,9 +207,9 @@ $ sudo rsh fluke5 systemctl start flux
 $ sudo flux resource undrain 4
 $ sudo flux resource list
      STATE NNODES   NCORES    NGPUS
-      free     15       30        0
+      free     16       30        0
  allocated      0        0        0
-      down      1        2        0
+      down      0        0        0
 $
 ```
 
