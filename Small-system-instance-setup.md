@@ -207,10 +207,9 @@ $ sudo rsh fluke5 systemctl start flux
 $ sudo flux resource undrain 4
 $ sudo flux resource list
      STATE NNODES   NCORES    NGPUS
-      free     16       30        0
+      free     16       32        0
  allocated      0        0        0
       down      0        0        0
-$
 ```
 
 ## Preventing new jobs from entering the queue
