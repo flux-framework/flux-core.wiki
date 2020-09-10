@@ -163,7 +163,7 @@ Ensure that the systemd unit file launches the broker with the option
 `--k-ary=N` where N is equal to the size of the instance.  (For now our
 system instances will be small with flat tree-based overlay network).
 
-Replicate this symlink and any modifications on all nodes.
+Replicate any modifications on all nodes.
 
 ## Starting Flux
 
