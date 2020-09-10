@@ -25,30 +25,35 @@ Systemd will launch the Flux broker as this user.
 
 ## Install flux-security and flux-core
 
-Choose a prefix for installation.  These instructions assume `/usr/local`,
-which is the default autoconf prefix.  If you prefer, you may set the prefix
-on the configure line with `--prefix`.
+Choose a prefix for installation.  These instructions assume a `--prefix` and other
+`configure` arguments which would be typical for a "system" installation, e.g. as would
+be set in an RPM or other distro package.
+
+If you are starting from installed packages, these steps may be ignored.
 
 Clone `flux-security`, build, and install to prefix:
 ```
 $ ./autogen.sh
-$ ./configure
+$ ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var
 $ make
 $ make check
 $ sudo make install
 $ sudo ldconfig
 ```
 
-Clone `flux-core`, apply PR's if necessary, build, and install to prefix:
+Clone `flux-core`, apply PRs if necessary, build, and install to prefix:
 ```
 $ ./autogen.sh
-$ ./configure --with-flux-security
+$ ./configure --prefix=/usr --sysconfdir=/etc --with-systemdsystemunitdir=/etc/systemd/system --localstatedir=/var --with-flux-security
 $ make
 $ make check
 $ sudo make install
-$ sudo chown root:root /usr/local/libexec/flux/flux-imp
-$ sudo chmod 4755 /usr/local/libexec/flux/flux-imp
-$ sudo ldconfig
+```
+
+Ensure the `flux-imp` component from flux-security is installed setuid root. This is the one component of Flux that must run with privilege:
+```
+$ sudo chown root:root /usr/libexec/flux/flux-imp
+$ sudo chmod 4755 /usr/libexec/flux/flux-imp
 ```
 
 Replicate across all nodes.
@@ -72,7 +77,7 @@ Do this on one node, then distribute the key to all other nodes
 
 Create the following config files:
 
-`/usr/local/etc/flux/security/conf.d/sign.toml`
+`/etc/flux/security/conf.d/sign.toml`
 ```toml
 [sign]
 max-ttl = 1209600  # 2 weeks
@@ -80,20 +85,20 @@ default-type = "munge"
 allowed-types = [ "munge" ]
 ```
 
-`/usr/local/etc/flux/imp/conf.d/imp.toml`
+`/etc/flux/imp/conf.d/imp.toml`
 ```toml
 [exec]
 allowed-users = [ "flux" ]
-allowed-shells = [ "/usr/local/libexec/flux/flux-shell" ]
+allowed-shells = [ "/usr/libexec/flux/flux-shell" ]
 ```
 
-`/usr/local/etc/flux/system/conf.d/exec.toml`
+`/etc/flux/system/conf.d/exec.toml`
 ```toml
 [exec]
-imp = "/usr/local/libexec/flux/flux-imp"
+imp = "/usr/libexec/flux/flux-imp"
 ```
 
-`/usr/local/etc/flux/system/conf.d/access.toml`
+`/etc/flux/system/conf.d/access.toml`
 ```toml
 [access]
 allow-guest-user = true
@@ -109,7 +114,7 @@ network addresses.  The example is for a 16 node cluster named `fluke`
 with hostnames of `fluke1` through `fluke16` and a management network
 interface of `enp0s25`.
 
-`/usr/local/etc/flux/system/conf.d/bootstrap.toml`
+`/etc/flux/system/conf.d/bootstrap.toml`
 ```toml
 [bootstrap]
 default_port = 8050
@@ -128,7 +133,7 @@ The first node in the hosts array, `fluke1` in this example, runs the
 rank 0 broker, which hosts the majority of Flux's services.  To exclude
 this node from running jobs create the following config:
 
-`/usr/local/etc/flux/system/conf.d/resource.toml`
+`/etc/flux/system/conf.d/resource.toml`
 ```toml
 [resource]
 exclude = "0"
@@ -144,20 +149,15 @@ quantity of standard I/O.  On your rank 0 node, ensure that the directory
 for the `content.sqlite` file exists with plenty of space:
 
 ```
-$ sudo mkdir -p /usr/local/var/lib/flux
-$ chown flux /usr/local/var/lib/flux
-$ chomd 700 /usr/local/var/lib/flux
+$ sudo mkdir -p /var/lib/flux
+$ chown flux /var/lib/flux
+$ chomd 700 /var/lib/flux
 ```
 
 This space should be preserved across a reboot as it contains the
 Flux job queue and record of past jobs.
 
 ## Systemd
-
-Ensure that the Flux systemd unit file is known to systemd:
-```
-$ sudo ln -s /usr/local/lib/systemd/system/flux.service /etc/systemd/system/flux.service
-```
 
 Ensure that the systemd unit file launches the broker with the option
 `--k-ary=N` where N is equal to the size of the instance.  (For now our
