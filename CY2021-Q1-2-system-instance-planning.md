@@ -1,5 +1,7 @@
 **System instance development CY21 Q1-2**
 
+Note: In the descriptions below an _idle_ node is one that has not communicated in a configurable threshold of heartbeat periods.  A _down_ node is one that can no longer communicate because it has disconnected, or because it has been denied access after being _idle_ for too long.
+
 *Feb release*           
 - drain idle nodes, undrain nodes that become unidle again               
 - mark nodes down that have been idle for some period 
