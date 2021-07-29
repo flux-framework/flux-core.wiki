@@ -44,6 +44,7 @@ system instance. After restart, running and pending jobs are recovered.
      [#3800](https://github.com/flux-framework/flux-core/issues/3800)
    - Administratively declare live broker peers dead to cause RPCs to
      fail fast and force a subtree restart.
+     [#3805](https://github.com/flux-framework/flux-core/issues/3805)
 
 ## Planning
 
