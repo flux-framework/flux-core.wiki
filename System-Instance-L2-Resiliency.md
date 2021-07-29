@@ -35,6 +35,7 @@ system instance. After restart, running and pending jobs are recovered.
 
  * Broker resiliency model:
    - Document resilency mode/protocol in broker docs
+     [#3804](https://github.com/flux-framework/flux-core/issues/3804)
    - Brokers detect upstream peer reboot and take themselves down
      [#3608](https://github.com/flux-framework/flux-core/issues/3608)
    - Implement RPC "health check" to help diagnose stuck services:
