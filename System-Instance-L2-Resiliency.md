@@ -51,6 +51,7 @@ system instance. After restart, running and pending jobs are recovered.
 Aug 2021:
  - design or prototype for fork/exec/waitpid replacement scheme
  - design or prototype for rpc state tracking in broker/handle
+ - refine work breakdown based on results
 
 Oct 2021:
  - job shell offline mode implementation
@@ -61,3 +62,5 @@ Dec 2021:
 Feb 2022:
  - Demonstrate L2 resiliency on Fluke: restart rank 0 with running and
    pending jobs with no loss of jobs
+ - Scale testing on larger systems as determined by need and system
+   availability.
